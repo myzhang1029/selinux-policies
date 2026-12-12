@@ -1,5 +1,5 @@
 # semanage boolean --modify --on ssh_sysadm_login
-module confined-user-perms 1.19;
+module confined-user-perms 1.21;
 
 require {
     attribute device_node;
@@ -16,6 +16,8 @@ require {
     type security_t;
     type selinux_config_t;
     type rpm_script_t;
+    type ssh_t;
+    type sshd_session_t;
     type etc_t;
     type tmp_t;
     type var_log_t;
@@ -23,6 +25,7 @@ require {
     type syslogd_var_run_t;
     type init_var_lib_t;
     type init_t;
+    type guest_t;
     type staff_t;
     type staff_sudo_t;
     type sysadm_t;
@@ -39,10 +42,17 @@ require {
     class chr_file { getattr open read relabelfrom relabelto setattr };
     class netlink_route_socket nlmsg_write;
     class netlink_netfilter_socket { bind create getattr getopt read setopt write };
+    class key { read setattr view write };
     class process signal;
 }
 
-allow { staff_t staff_sudo_t sysadm_t sysadm_sudo_t } tmp_t:file { open unlink write };
+# /tmp access for all
+allow { guest_t staff_t staff_sudo_t sysadm_t sysadm_sudo_t } tmp_t:file { create getattr ioctl open link read rename unlink write };
+
+# ssh-controlled keyring access (forwarded Kerberos ticket)
+allow ssh_t sshd_session_t:key { read setattr view write };
+allow { guest_t staff_t sysadm_t } sshd_session_t:key { read view };
+
 # All staff can read journal
 allow { staff_t staff_sudo_t sysadm_t sysadm_sudo_t } var_log_t:file { open map read };
 allow { staff_t staff_sudo_t sysadm_t sysadm_sudo_t } var_log_t:dir watch;
