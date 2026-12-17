@@ -1,0 +1,152 @@
+policy_module(falcond, 1.0.27)
+
+########################################
+#
+# Declarations
+#
+
+type falcond_t;
+type falcond_exec_t;
+init_daemon_domain(falcond_t, falcond_exec_t)
+
+type falcond_log_t;
+logging_log_file(falcond_log_t)
+
+type falcond_var_run_t;
+ifdef(`distro_redhat',`
+    files_pid_file(falcond_var_run_t)
+')
+ifndef(`distro_redhat',`
+    files_runtime_file(falcond_var_run_t)
+')
+
+type falcond_helper_t;
+type falcond_helper_exec_t;
+init_daemon_domain(falcond_helper_t, falcond_helper_exec_t)
+
+type falcond_var_lib_t;
+files_type(falcond_var_lib_t)
+
+require {
+    type systemd_unit_t;
+    type root_t;
+    type bpf_t;
+    type unreserved_port_t;
+}
+
+########################################
+#
+# falcond local policy
+#
+allow falcond_t self:process { fork signal_perms };
+allow falcond_t self:fifo_file rw_fifo_file_perms;
+allow falcond_t self:unix_stream_socket create_stream_socket_perms;
+
+manage_dirs_pattern(falcond_t, falcond_log_t, falcond_log_t)
+manage_files_pattern(falcond_t, falcond_log_t, falcond_log_t)
+manage_lnk_files_pattern(falcond_t, falcond_log_t, falcond_log_t)
+logging_log_filetrans(falcond_t, falcond_log_t, { dir file lnk_file })
+
+manage_dirs_pattern(falcond_t, falcond_var_lib_t, falcond_var_lib_t)
+manage_files_pattern(falcond_t, falcond_var_lib_t, falcond_var_lib_t)
+read_lnk_files_pattern(falcond_t, falcond_var_lib_t, falcond_var_lib_t)
+
+manage_dirs_pattern(falcond_helper_t, falcond_var_lib_t, falcond_var_lib_t)
+manage_files_pattern(falcond_helper_t, falcond_var_lib_t, falcond_var_lib_t)
+read_lnk_files_pattern(falcond_helper_t, falcond_var_lib_t, falcond_var_lib_t)
+
+manage_dirs_pattern(falcond_t, falcond_var_run_t, falcond_var_run_t)
+manage_files_pattern(falcond_t, falcond_var_run_t, falcond_var_run_t)
+manage_lnk_files_pattern(falcond_t, falcond_var_run_t, falcond_var_run_t)
+ifdef(`distro_redhat',`
+    files_pid_filetrans(falcond_t, falcond_var_run_t, { dir file lnk_file })
+')
+ifndef(`distro_redhat',`
+    files_runtime_filetrans(falcond_t, falcond_var_run_t, { dir file lnk_file })
+')
+
+
+# Exec and manage helpers
+domtrans_pattern(falcond_t, falcond_helper_exec_t, falcond_helper_t)
+can_exec(falcond_helper_t, falcond_helper_exec_t)
+can_exec(falcond_helper_t, falcond_var_lib_t)
+allow falcond_t falcond_helper_exec_t:lnk_file read_lnk_file_perms;
+allow falcond_t falcond_helper_t:process { noatsecure rlimitinh signal sigkill sigstop signull siginh getpgid };
+
+# Helper's policies
+allow falcond_helper_t self:bpf { map_create map_read map_write prog_load prog_run };
+allow falcond_helper_t self:fifo_file rw_fifo_file_perms;
+allow falcond_helper_t self:process { getattr getsched setrlimit setpgid sigkill setcap };
+allow falcond_helper_t self:capability { sys_resource sys_admin net_admin setgid setuid };
+allow falcond_helper_t self:capability2 { bpf perfmon };
+allow falcond_helper_t self:unix_dgram_socket create_socket_perms;
+allow falcond_helper_t falcond_var_lib_t:dir mounton;
+allow falcond_helper_t root_t:dir mounton;
+logging_search_logs(falcond_helper_t)
+logging_log_filetrans(falcond_helper_t, falcond_log_t, file)
+manage_files_pattern(falcond_helper_t, falcond_log_t, falcond_log_t)
+read_lnk_files_pattern(falcond_helper_t, falcond_helper_exec_t, falcond_helper_exec_t)
+
+# ok these seem required for the program to do its job
+dev_read_sysfs(falcond_helper_t)
+fs_manage_cgroup_files(falcond_helper_t)
+fs_manage_cgroup_dirs(falcond_helper_t)
+fs_read_efivarfs_files(falcond_helper_t)
+fs_getattr_dos_fs(falcond_helper_t)
+fs_getattr_xattr_fs(falcond_helper_t)
+fs_read_nsfs_files(falcond_helper_t)
+kernel_read_kernel_sysctls(falcond_helper_t)
+kernel_search_vm_sysctl(falcond_helper_t)
+kernel_read_vm_overcommit_sysctl(falcond_helper_t)
+kernel_read_system_state(falcond_helper_t)
+kernel_search_network_sysctl(falcond_helper_t)
+kernel_read_network_state(falcond_helper_t)
+files_mounton_root(falcond_helper_t)
+files_read_boot_files(falcond_helper_t)
+files_search_kernel_modules(falcond_helper_t)
+files_read_kernel_symbol_table(falcond_helper_t)
+files_read_runtime_files(falcond_helper_t)
+files_search_var_lib(falcond_helper_t)
+read_files_pattern(falcond_helper_t, systemd_unit_t, systemd_unit_t)
+read_files_pattern(falcond_helper_t, sysctl_net_t, sysctl_net_t)
+allow falcond_helper_t self:netlink_route_socket create_netlink_socket_perms;
+allow falcond_helper_t sysfs_t:file map;
+allow falcond_helper_t init_t:bpf prog_run;
+allow falcond_helper_t bpf_t:dir list_dir_perms;
+allow falcond_helper_t self:perf_event { open read write cpu kernel tracepoint };
+
+files_runtime_filetrans(falcond_helper_t, falcond_var_run_t, { file sock_file dir })
+manage_files_pattern(falcond_helper_t, falcond_var_run_t, falcond_var_run_t)
+manage_sock_files_pattern(falcond_helper_t, falcond_var_run_t, falcond_var_run_t)
+manage_dirs_pattern(falcond_helper_t, falcond_var_run_t, falcond_var_run_t)
+
+## Probably harmless things
+# Networking
+allow falcond_helper_t self:tcp_socket create_stream_socket_perms;
+allow falcond_helper_t self:udp_socket create_socket_perms;
+sysnet_read_config(falcond_helper_t)
+miscfiles_read_generic_certs(falcond_helper_t)
+corenet_tcp_bind_generic_node(falcond_helper_t)
+corenet_tcp_connect_http_port(falcond_helper_t)
+# allow falcond_helper_t unreserved_port_t:tcp_socket name_connect;
+
+# Config
+dev_read_urand(falcond_helper_t)
+logging_send_syslog_msg(falcond_t)
+logging_send_syslog_msg(falcond_helper_t)
+miscfiles_read_localization(falcond_t)
+miscfiles_read_localization(falcond_helper_t)
+files_read_etc_files(falcond_t)
+files_read_etc_files(falcond_helper_t)
+#domain_use_interactive_fds(falcond_t)
+
+## Don't audit's. I don't know how happy compserv/crowdstrike will be with these
+domain_dontaudit_read_all_domains_state(falcond_helper_t)
+files_dontaudit_getattr_all_dirs(falcond_helper_t)
+files_dontaudit_getattr_all_files(falcond_helper_t)
+files_dontaudit_search_all_dirs(falcond_helper_t)
+files_dontaudit_read_all_symlinks(falcond_helper_t)
+dontaudit falcond_helper_t file_type:dir list_dir_perms;
+# CrowdStrike internal diagnostic probe (comm="diag") to ephemeral unreserved ports??
+dontaudit falcond_helper_t unreserved_port_t:tcp_socket name_connect;
+dontaudit falcond_helper_t self:capability2 checkpoint_restore;

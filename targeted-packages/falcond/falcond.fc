@@ -1,0 +1,16 @@
+/opt/CrowdStrike(/.*)?                  gen_context(system_u:object_r:falcond_var_lib_t,s0)
+
+/opt/CrowdStrike/falcond[0-9]*      --  gen_context(system_u:object_r:falcond_exec_t,s0)
+/opt/CrowdStrike/falcond[0-9]*      -l  gen_context(system_u:object_r:falcond_exec_t,s0)
+/opt/CrowdStrike/falcon-.*          --  gen_context(system_u:object_r:falcond_helper_exec_t,s0)
+/opt/CrowdStrike/falcon-.*          -l  gen_context(system_u:object_r:falcond_helper_exec_t,s0)
+
+/opt/CrowdStrike/lib.*\.so.*        --  gen_context(system_u:object_r:lib_t,s0)
+/opt/CrowdStrike/lib.*\.so.*        -l  gen_context(system_u:object_r:lib_t,s0)
+
+/var/log/falcond\.log               --  gen_context(system_u:object_r:falcond_log_t,s0)
+/var/log/falcon-.*\.log             --  gen_context(system_u:object_r:falcond_log_t,s0)
+/var/run/falcond\.pid               --  gen_context(system_u:object_r:falcond_var_run_t,s0)
+/var/run/falcon-.*\.pid             --  gen_context(system_u:object_r:falcond_var_run_t,s0)
+/run/falcon-.*\.pid                 --  gen_context(system_u:object_r:falcond_var_run_t,s0)
+/run/falcond\.pid                   --  gen_context(system_u:object_r:falcond_var_run_t,s0)
