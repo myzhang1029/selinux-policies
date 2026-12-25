@@ -1,0 +1,9 @@
+module krb5kdc-supplement 1.0;
+
+require {
+    type init_t;
+    type krb5kdc_t;
+    class process2 nnp_transition;
+}
+
+allow init_t krb5kdc_t:process2 nnp_transition;
