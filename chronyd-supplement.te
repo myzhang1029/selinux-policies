@@ -1,0 +1,9 @@
+module chronyd-supplement 1.0;
+
+require {
+    type init_t;
+    type chronyd_t;
+    class process2 nnp_transition;
+}
+
+allow init_t chronyd_t:process2 nnp_transition;
